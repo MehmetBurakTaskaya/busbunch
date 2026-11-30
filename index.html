@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Busbunch: why do buses come in threes?</title>
+    <meta
+      name="description"
+      content="Three identical bus loops with the same riders arriving at the same moments. Only the way the line is run differs: no control, holding, or boarding limits. An interactive simulation of bus bunching."
+    />
+    <meta name="author" content="Mehmet Burak Taşkaya" />
+    <meta name="color-scheme" content="light dark" />
+    <meta property="og:title" content="Why do buses come in threes?" />
+    <meta
+      property="og:description"
+      content="A bus that runs a little late finds more people waiting, so it falls further behind, and the one after it catches up. Watch it happen on three identical loops, and see what holding buses back does about it."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://mehmetburaktaskaya.github.io/busbunch/social-preview.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <script>
+      // The theme is set before first paint, so a dark-mode visitor never gets a flash of light.
+      (function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem('theme');
+        } catch (e) {}
+        var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = stored || (dark ? 'dark' : 'light');
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#stage">Skip to the simulation</a>
+
+    <header class="masthead">
+      <div class="masthead-text">
+        <h1>Why do buses come in threes?</h1>
+        <p class="deck">
+          Three identical loops, the same buses starting evenly spaced, the same riders turning up
+          at the same moments. The only difference is how each line is run.
+        </p>
+      </div>
+      <button class="quiet" id="theme-toggle" type="button" aria-label="Switch colour theme">
+        <span id="theme-label">Dark</span>
+      </button>
+    </header>
+
+    <main class="layout">
+      <section class="stage" id="stage" aria-label="Simulation">
+        <div class="transport">
+          <button class="primary" id="play" type="button" aria-keyshortcuts="Space">Pause</button>
+          <button id="restart" type="button" aria-keyshortcuts="R">Restart</button>
+          <div class="stepper" role="group" aria-label="Time scale">
+            <button id="slower" type="button" aria-label="Slower" aria-keyshortcuts="[">−</button>
+            <output id="rate" aria-live="off">×120</output>
+            <button id="faster" type="button" aria-label="Faster" aria-keyshortcuts="]">+</button>
+          </div>
+          <button id="finish" type="button" aria-keyshortcuts="S">Skip to the end</button>
+          <button id="delay-now" type="button" aria-keyshortcuts="D">Delay a bus now</button>
+
+          <div class="seed">
+            <label for="seed">Seed</label>
+            <input id="seed" type="number" min="0" max="999999" step="1" inputmode="numeric" />
+            <button id="reseed" type="button" aria-keyshortcuts="N">New seed</button>
+          </div>
+        </div>
+
+        <p class="clock" id="clock"></p>
+
+        <div id="lanes"></div>
+
+        <div class="verdict" id="verdict" aria-live="polite">
+          <p class="verdict-line" id="verdict-line"></p>
+          <p class="verdict-detail" id="verdict-detail"></p>
+        </div>
+
+        <div class="tries" aria-label="Setups to try">
+          <span class="tries-label">Try</span>
+          <button type="button" data-preset="default">The default three</button>
+          <button type="button" data-preset="late">A perfect road and one late bus</button>
+          <button type="button" data-preset="rush">A rush-hour pulse</button>
+          <button type="button" data-preset="holds">Three ways to hold</button>
+          <button type="button" data-preset="overdone">Holding overdone on a quiet line</button>
+          <button type="button" data-preset="small">Small buses</button>
+          <button type="button" data-preset="lights">Traffic lights only</button>
+          <button type="button" data-preset="long">Six hours</button>
+        </div>
+
+        <div class="legend" aria-label="Legend">
+          <ul>
+            <li>
+              <svg viewBox="0 0 44 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" fill="var(--load-low)" />
+                <circle
+                  cx="22"
+                  cy="8"
+                  r="6"
+                  fill="color-mix(in srgb, var(--load-low), var(--load-high))"
+                />
+                <circle cx="36" cy="8" r="6" fill="var(--load-high)" />
+              </svg>
+              <span>A bus: empty, half full, packed</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--hold)" stroke-width="2" />
+                <circle cx="8" cy="8" r="3" fill="var(--load-low)" />
+              </svg>
+              <span>Held at a control stop</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle
+                  cx="8"
+                  cy="8"
+                  r="6.5"
+                  fill="none"
+                  stroke="var(--accent)"
+                  stroke-width="2"
+                  stroke-dasharray="3 2"
+                />
+                <circle cx="8" cy="8" r="3" fill="var(--load-high)" />
+              </svg>
+              <span>Limiting boarding</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--accent)" stroke-width="2" />
+                <circle cx="8" cy="8" r="3" fill="var(--load-low)" />
+              </svg>
+              <span>Standing at a red light or delayed</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 14V3" stroke="var(--ink)" stroke-width="3" />
+              </svg>
+              <span>Riders waiting at a stop</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 28 16" aria-hidden="true">
+                <path d="M2 8h24" stroke="var(--accent)" stroke-width="3" />
+              </svg>
+              <span>A gap under a quarter of the even one</span>
+            </li>
+          </ul>
+          <p>
+            Each lane is one bus line, seen four ways. The ring is the loop, with the buses running
+            clockwise, the stops as ticks, the queue at each stop as a bar pointing outwards and the
+            number waiting in the middle. Under it the loop is cut open at the first bus: every bar
+            is a bus, its height is how full it is, and the spaces between the bars are the gaps
+            between the buses. The large chart is a time-space diagram: time runs to the right, the
+            position on the loop runs upwards, and each bus draws a line that climbs, leaves at the
+            top and comes back in at the bottom. Lines that run together are buses that have
+            bunched, and a line is darker the fuller the bus. The small chart is how uneven the
+            headways of the last fifteen minutes were. All three lanes share one clock and one set
+            of riders.
+          </p>
+        </div>
+      </section>
+
+      <aside class="settings" aria-label="Settings">
+        <details id="settings-details">
+          <summary>Settings</summary>
+          <form id="settings" onsubmit="return false;"></form>
+          <div class="settings-actions">
+            <button id="copy-link" type="button">Copy link to this setup</button>
+            <button id="reset" type="button">Reset settings</button>
+            <button id="shortcuts-open" type="button" aria-keyshortcuts="?">
+              Keyboard shortcuts
+            </button>
+          </div>
+        </details>
+      </aside>
+
+      <section class="panel waits" id="waits" aria-labelledby="waits-title">
+        <div class="panel-head">
+          <h2 id="waits-title">What the gaps cost</h2>
+          <p>
+            How long each rider stood at the stop before stepping on, in the three lanes, on the
+            same scale. More people arrive during a long gap than during a short one, so the long
+            gaps count for more than their share. If everyone boards the first bus, the mean wait is
+            half the mean headway <var>H</var> times one plus the square of the headway’s
+            coefficient of variation, and half the mean headway only when the buses are perfectly
+            even.
+          </p>
+        </div>
+        <div class="wait-grid" id="wait-grid"></div>
+        <ul class="wait-key" aria-label="Key">
+          <li>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 1v14" stroke="var(--accent)" stroke-width="2" />
+            </svg>
+            Mean wait
+          </li>
+          <li>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 1v14" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3" />
+            </svg>
+            95th percentile
+          </li>
+          <li>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 4l5 8H3z" fill="var(--hold)" />
+            </svg>
+            What the formula expects from this lane’s headways
+          </li>
+        </ul>
+        <p class="panel-summary" id="wait-summary"></p>
+      </section>
+
+      <section class="panel sweep" id="sweep" aria-labelledby="sweep-title">
+        <div class="panel-head">
+          <h2 id="sweep-title">How hard should you hold?</h2>
+          <p>
+            One run is one afternoon. Here the line above is run again for every combination of
+            demand and holding threshold, <span id="sweep-runs-text"></span> times each with
+            different riders and different luck on the road, for three hours of service of which the
+            first half hour is left out. The bottom row is no holding at all. In the first and third
+            map a cell is coloured by how it compares with the bottom row of its own column, so the
+            colour says whether holding helped at that demand or made things worse.
+          </p>
+        </div>
+        <div class="panel-controls">
+          <button class="primary" id="sweep-run" type="button" aria-keyshortcuts="M">
+            Run again
+          </button>
+          <label class="inline-field">
+            Holding rule
+            <select id="sweep-strategy">
+              <option value="headway">Hold to a headway</option>
+              <option value="twoway">Hold for the bus behind</option>
+            </select>
+          </label>
+          <label class="inline-field">
+            Runs per cell
+            <select id="sweep-count">
+              <option value="2">2</option>
+              <option value="4">4</option>
+              <option value="8">8</option>
+            </select>
+          </label>
+          <p id="sweep-status" role="status"></p>
+        </div>
+        <div class="sweep-grid" id="sweep-grid"></div>
+        <div class="sweep-key" aria-label="Colour scale">
+          <span>Shorter than with no holding</span>
+          <span class="sweep-ramp" aria-hidden="true"></span>
+          <span>longer</span>
+          <span class="sweep-mark"
+            ><i class="sweep-box" aria-hidden="true"></i>the settings above</span
+          >
+        </div>
+        <p class="sweep-note">
+          The scale ends at the largest improvement in the map; anything worse than that by the same
+          amount is fully coloured. Bunched arrivals use the right half of the scale only.
+        </p>
+        <p class="sweep-readout" id="sweep-readout" aria-live="off"></p>
+        <p class="panel-summary" id="sweep-summary"></p>
+      </section>
+
+      <section class="panel how" aria-labelledby="how-title">
+        <h2 id="how-title">How it works</h2>
+        <div class="prose">
+          <div>
+            <h3>The loop</h3>
+            <p>
+              <var>B</var> buses run one way round a loop of length <var>L</var> with
+              <var>S</var> evenly spaced stops. They start evenly spaced and empty. Between stops a
+              bus drives at the set speed <var>v</var>, and the running time of each link is
+              multiplied by a random factor with mean one and the chosen spread, drawn anew for
+              every link. Traffic lights sit in the middle of a link, are red for half their cycle
+              and stop whichever bus arrives on red. Buses do not overtake: a bus that catches the
+              one in front follows it at fifteen metres, and waits behind it at a stop.
+            </p>
+            <h3>The riders</h3>
+            <p>
+              Riders arrive at every stop as a Poisson process, the total rate
+              <var>λ</var> shared equally among the stops, and ride a number of stops drawn
+              uniformly from one to half the loop. A rush-hour pulse multiplies the rate by a bell
+              curve in time. The arrivals of each stop and the road conditions of each bus come from
+              random streams of their own, derived from the seed, so the three lanes get the same
+              person at the same stop in the same second, whatever their buses are doing by then.
+            </p>
+            <h3>At a stop</h3>
+            <p>
+              A bus stops when someone on board wants to get off or someone it can take is waiting;
+              otherwise it drives past. Stopping costs 8 seconds for slowing down and the doors.
+              Then riders get off at 1.5 seconds each and get on, in order of arrival, at the
+              boarding time <var>b</var> each, until the queue is empty or the bus is full. Anyone
+              who turns up while the bus is still there gets on as well. For a bus that picks up
+              <var>n</var> riders and drops <var>m</var>:
+            </p>
+            <p class="equation">dwell = 8 s + 1.5 s × <var>m</var> + <var>b</var> × <var>n</var></p>
+            <h3>Why this is unstable</h3>
+            <p>
+              The riders waiting for a bus are the ones who arrived since the last bus left. If the
+              gap in front of a bus is <var>h</var>, it finds about <var>λ</var><var>h</var>/<var
+                >S</var
+              >
+              people at each stop and needs <var>b</var> seconds for each. A bus that is late by a
+              little has a longer gap in front, more people to board, a longer dwell, and leaves the
+              stop later still. Counting the riders who get off further down the line as well, every
+              stop multiplies a small delay <var>ε</var>:
+            </p>
+            <p class="equation">
+              <var>ε</var> → <var>ε</var> (1 + <var>β</var>), &nbsp; <var>β</var> ≈
+              <var>λ</var>(<var>b</var> + 1.5 s) / <var>S</var>
+            </p>
+            <p>
+              The bus behind it meets the mirror image: a shorter gap, fewer people, shorter stops,
+              and it catches up. Nothing pushes the two apart again. Once they meet, the first one
+              does all the work and the second follows it nearly empty. With the default settings
+              <var>β</var> is about 0.09 per stop, so a delay doubles in roughly eight stops, half a
+              lap.
+            </p>
+            <h3>The plan</h3>
+            <p>
+              Every control rule needs to know what the headway should be. The planned lap time
+              <var>C</var> is the running time, plus a quarter of a red phase per light, plus the
+              stops, where the dwell depends on how many riders a lap collects and so on
+              <var>C</var> itself:
+            </p>
+            <p class="equation">
+              <var>C</var> = <var>L</var>/<var>v</var> + lights + 8 s × stops made + (<var>b</var> +
+              1.5 s) <var>λ</var><var>C</var>/<var>B</var>, &nbsp; <var>H</var> = <var>C</var>/<var
+                >B</var
+              >
+            </p>
+            <p>
+              It is solved by iteration. A headway under a quarter of <var>H</var> is counted as a
+              bunched arrival.
+            </p>
+          </div>
+          <div>
+            <h3>Five ways to run the line</h3>
+            <p>
+              <strong>No control.</strong> Drivers drive, stop, and leave as soon as the doors
+              close.
+            </p>
+            <p>
+              <strong>Hold to a headway.</strong> At a control stop a bus does not leave until the
+              threshold times <var>H</var> has passed since the bus in front left that stop, up to
+              the longest hold. It only ever looks forward: it keeps buses from closing up and does
+              nothing for a bus that has fallen behind.
+            </p>
+            <p>
+              <strong>Hold for the bus behind.</strong> The same, except that the target is the
+              threshold times the average of the gap in front and the gap behind, the second one
+              estimated from where the following bus is. A bus with a long gap behind it waits,
+              which is the only thing that helps a late bus further back.
+            </p>
+            <p>
+              <strong>Hold to a timetable.</strong> Every bus has a departure time at every control
+              stop, from a lap time padded with slack, and waits for it when it is early. A late bus
+              catches up only by using the slack.
+            </p>
+            <p>
+              <strong>Boarding limits.</strong> A bus whose gap in front exceeds the late threshold
+              times <var>H</var>, and which has another bus less than half an even gap behind, takes
+              on only a few riders per stop and leaves the rest to that bus.
+            </p>
+            <p>
+              A held bus keeps its doors open, so riders who arrive during the hold still board. The
+              hold is counted from the moment the bus would otherwise have left.
+            </p>
+            <h3>What the wait depends on</h3>
+            <p>
+              Take a long stretch of time cut into headways <var>H</var><sub>1</sub>, <var>H</var
+              ><sub>2</sub>, … Riders arrive evenly in time, so the share who arrive during one
+              headway is proportional to its length, and they wait half of it on average:
+            </p>
+            <p class="equation">
+              E[<var>W</var>] = Σ <var>H</var><sub>i</sub>² / (2 Σ <var>H</var><sub>i</sub>) =
+              (E[<var>H</var>] / 2) (1 + CV²)
+            </p>
+            <p>
+              With even buses CV is 0 and the wait is half a headway. With buses arriving completely
+              at random CV is 1 and the wait is a whole headway, as if half the buses had been taken
+              away. The formula counts the wait until the bus leaves and assumes everyone gets on.
+              The simulation measures the wait until a rider steps on, which is a little shorter,
+              and riders left behind by a full bus wait longer than the formula allows. Both numbers
+              are shown.
+            </p>
+            <h3>What this leaves out</h3>
+            <ul>
+              <li>
+                There is no terminus. A real line has a layover at the end where buses are spaced
+                out again; a loop without one is the hardest case for keeping headways even.
+              </li>
+              <li>
+                Buses never overtake and only one can use a stop at a time. Where the second bus of
+                a pair can pass, it shares the work sooner.
+              </li>
+              <li>
+                Demand is the same at every stop and trips are short and evenly spread. No stop is a
+                station that empties the bus.
+              </li>
+              <li>
+                Riders board in order through one stream, never give up, never walk, and never let a
+                full bus go because an empty one is in sight.
+              </li>
+              <li>
+                Drivers do not help: no one speeds up when late or dawdles when early without being
+                told to.
+              </li>
+              <li>
+                The control rules are rules of thumb with fixed thresholds. The schemes in the
+                literature choose their holds by optimisation or adapt them to the state of the
+                whole line, and do better.
+              </li>
+              <li>
+                The planned headway comes from the formula above with the average demand, also
+                during a rush-hour pulse.
+              </li>
+              <li>
+                Time advances in steps of one second. Events inside a step keep their exact times,
+                but a bus sees the one in front where it was at the start of the step.
+              </li>
+            </ul>
+            <h3>Where this comes from</h3>
+            <p>
+              G. F. Newell and R. B. Potts, “Maintaining a bus schedule”,
+              <cite>Proceedings of the 2nd Australian Road Research Board</cite> 2 (1964), 388–393,
+              for the mechanism. E. E. Osuna and G. F. Newell, “Control strategies for an idealized
+              public transportation system”, <cite>Transportation Science</cite> 6 (1972), 52–72, on
+              when to hold a vehicle. C. F. Daganzo, “A headway-based approach to eliminate bus
+              bunching”, <cite>Transportation Research Part B</cite> 43 (2009), 913–921. J. J.
+              Bartholdi and D. D. Eisenstein, “A self-coördinating bus route to resist bus
+              bunching”, <cite>Transportation Research Part B</cite> 46 (2012), 481–491, for using
+              the bus behind. F. Delgado, J. C. Muñoz and R. Giesen, “How much can holding and/or
+              limiting boarding improve transit performance?”,
+              <cite>Transportation Research Part B</cite> 46 (2012), 1202–1217. The rules in this
+              page are simplified relatives of the ones in those papers, not implementations of
+              them.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="colophon">
+      <p>
+        Made by
+        <a href="https://github.com/MehmetBurakTaskaya" rel="author">Mehmet Burak Taşkaya</a>. One
+        of a few small simulations of single questions.
+        <a href="https://github.com/MehmetBurakTaskaya/busbunch">Source on GitHub</a>, MIT licensed.
+      </p>
+    </footer>
+
+    <dialog id="shortcuts" aria-labelledby="shortcuts-title">
+      <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+      <dl>
+        <div>
+          <dt><kbd>Space</kbd></dt>
+          <dd>Play or pause</dd>
+        </div>
+        <div>
+          <dt><kbd>[</kbd> <kbd>]</kbd></dt>
+          <dd>Slower or faster</dd>
+        </div>
+        <div>
+          <dt><kbd>.</kbd></dt>
+          <dd>Pause and advance one minute</dd>
+        </div>
+        <div>
+          <dt><kbd>R</kbd></dt>
+          <dd>Restart from the first minute</dd>
+        </div>
+        <div>
+          <dt><kbd>S</kbd></dt>
+          <dd>Skip to the end of service</dd>
+        </div>
+        <div>
+          <dt><kbd>D</kbd></dt>
+          <dd>Delay the chosen bus now, in all three lanes</dd>
+        </div>
+        <div>
+          <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt>
+          <dd>Change how that lane is run</dd>
+        </div>
+        <div>
+          <dt><kbd>N</kbd></dt>
+          <dd>New seed</dd>
+        </div>
+        <div>
+          <dt><kbd>M</kbd></dt>
+          <dd>Run the sweep again</dd>
+        </div>
+        <div>
+          <dt><kbd>T</kbd></dt>
+          <dd>Light or dark theme</dd>
+        </div>
+        <div>
+          <dt><kbd>?</kbd></dt>
+          <dd>This list</dd>
+        </div>
+      </dl>
+      <form method="dialog">
+        <button class="primary" type="submit">Close</button>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
