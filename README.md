@@ -8,6 +8,38 @@
 
 **Live demo: [mehmetburaktaskaya.github.io/busbunch](https://mehmetburaktaskaya.github.io/busbunch/)**
 
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-informational)](LICENSE)
+![Built with TypeScript and Canvas, no framework](https://img.shields.io/badge/built%20with-TypeScript%20%2B%20Canvas-555)
+
+## At a glance
+
+Eight buses, sixteen stops, a twelve-kilometre loop, 1,200 riders an hour. The only
+difference between the three lanes is the rule the drivers follow. Averaged over 20 seeds,
+four hours of service, with buses large enough that nobody is left behind:
+
+| Rule                    | Mean headway |   CV | Mean wait |
+| ----------------------- | -----------: | ---: | --------: |
+| No control              |     6.17 min | 2.08 |  16.1 min |
+| Hold to a headway       |     5.96 min | 1.48 |   9.6 min |
+| Hold for the bus behind |     5.89 min | 1.13 |   6.7 min |
+| Hold to a timetable     |     5.36 min | 0.11 |   2.8 min |
+
+The same number of buses per hour passes each stop in every row, and the wait differs
+nearly sixfold.
+
+- **Random riders are enough.** With no control the headway CV climbs from 0.67 in the
+  first hour to 1.65 in the fourth and the mean wait from 3.1 to 12.4 min. Switching off
+  traffic lights and travel-time variability changes almost nothing.
+- **Three really is the number, for a while.** In the second hour the commonest way to
+  meet a bus is as one of three; left alone longer, the threes merge into larger groups.
+- **Holding buses back need not slow them.** At 1,200 riders an hour the held buses were
+  faster than the free ones, 16.8 against 16.1 km/h: a bus stuck in a clump loses more
+  time than one that waited half a minute.
+- **Overdone, it ruins the line.** Near capacity a threshold of 1.2 more than doubles the
+  wait, and on a quiet line it makes the whole trip longer than no control at all.
+
+Every figure above is measured by `npm run measure`; [Things I found](#things-i-found) gives the full tables, and the model and its simplifications are folded away below.
+
 ## Why I built this
 
 Everybody who waits for buses has the same complaint: nothing for a quarter of an hour and then three at once. The usual explanations are bad luck or bad drivers. The real one is more interesting, because it needs neither. A bus that is slightly late finds more people at the stop, takes longer to board them and gets later; the bus behind it finds fewer and catches up. An evenly spaced line is an unstable state, like a pencil standing on its point.
@@ -26,6 +58,9 @@ I wanted to see that happen instead of reading it, and I wanted to know what the
 - **How hard should you hold?** A Web Worker runs the line again for every combination of demand and holding threshold and maps the mean wait, the share of bunched arrivals and the door-to-door time, each compared with no holding at the same demand.
 
 ![The sweep filling in: demand against holding threshold](docs/media/sweep.gif)
+
+<details>
+<summary><b>The model in full: the loop, the riders, the dwell time, why an even line is unstable, the five rules, the defaults and what it leaves out</b></summary>
 
 ## The model
 
@@ -106,6 +141,8 @@ The planned lap at these settings is 38.9 min and the planned headway 4.86 min.
 - A plan computed from the average demand, also during a rush-hour pulse.
 - Time advances in steps of one second. Events inside a step keep their exact times, but a bus sees the one in front where it was at the start of the step.
 
+</details>
+
 ## Things I found
 
 All figures come from `npm run measure`: the defaults above, averaged over 20 seeds starting at 1964.
@@ -155,6 +192,9 @@ At 1,200 riders an hour the buses held at a threshold of 1.0 were faster than th
 
 ![Waiting-time distributions of the default run](docs/media/waits-light.png)
 
+<details>
+<summary><b>Every control, the keyboard shortcuts and what the page does with reduced motion</b></summary>
+
 ## Controls
 
 | Control                          | Range                                           |
@@ -200,6 +240,8 @@ The full setup lives in the query string, so any of it can be shared as a link.
 With `prefers-reduced-motion` nothing plays by itself: the page opens on the finished service.
 
 ![Three ways of holding over four hours, dark theme](docs/media/holds-dark.png)
+
+</details>
 
 ## Running it locally
 

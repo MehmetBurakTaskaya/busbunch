@@ -8,6 +8,40 @@
 
 **Canlı demo: [mehmetburaktaskaya.github.io/busbunch](https://mehmetburaktaskaya.github.io/busbunch/)**
 
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-informational)](LICENSE)
+![TypeScript ve Canvas ile, framework yok](https://img.shields.io/badge/yap%C4%B1m-TypeScript%20%2B%20Canvas-555)
+
+## Özetle
+
+Sekiz otobüs, on altı durak, on iki kilometrelik halka, saatte 1.200 yolcu. Üç şerit
+arasındaki tek fark sürücülerin uyduğu kural. 20 tohum üzerinden ortalama, dört saatlik
+sefer, hiç kimsenin durakta kalmayacağı büyüklükte otobüslerle:
+
+| Kural                        | Ortalama aralık |   CV | Ortalama bekleme |
+| ---------------------------- | --------------: | ---: | ---------------: |
+| Müdahale yok                 |         6,17 dk | 2,08 |          16,1 dk |
+| Aralığa göre bekletme        |         5,96 dk | 1,48 |           9,6 dk |
+| Arkadaki otobüs için bekleme |         5,89 dk | 1,13 |           6,7 dk |
+| Tarifeye göre bekletme       |         5,36 dk | 0,11 |           2,8 dk |
+
+Her satırda duraktan saatte aynı sayıda otobüs geçiyor; bekleme ise altı katına yakın
+farklılaşıyor.
+
+- **Yolcuların rastgele gelişi tek başına yetiyor.** Müdahale olmadan aralık CV'si ilk
+  saatteki 0,67'den dördüncü saatte 1,65'e, ortalama bekleme 3,1 dakikadan 12,4 dakikaya
+  çıkıyor. Trafik ışıkları ve yolculuk süresi değişkenliği kapatılınca sonuç neredeyse
+  aynı kalıyor.
+- **"Üçer üçer" lafı bir süreliğine birebir doğru.** İkinci saatte bir otobüse rastlamanın
+  en sık yolu, üçlü bir grubun parçası olarak rastlamak; daha uzun bırakılırsa üçlüler
+  daha büyük gruplara karışıyor.
+- **Otobüsü bekletmek onu yavaşlatmak zorunda değil.** Saatte 1.200 yolcuda bekletilen
+  otobüsler serbest olanlardan hızlıydı: 16,8'e karşı 16,1 km/s. Kümeye sıkışan otobüs,
+  yarım dakika bekleyenden daha çok zaman kaybediyor.
+- **Dozu kaçınca hattı bozuyor.** Kapasiteye yakın talepte 1,2 eşiği beklemeyi iki katından
+  fazla artırıyor; sakin bir hatta ise yolculuğun tamamını müdahalesiz hâlden uzun yapıyor.
+
+Yukarıdaki her sayı `npm run measure` ile ölçülüyor; tabloların tamamı [Bulduklarım](#bulduklarım) bölümünde, model ve basitleştirmeleri ise aşağıda katlanmış durumda.
+
 ## Bunu neden yaptım
 
 Otobüs bekleyen herkesin şikâyeti aynı: on beş dakika hiçbir şey yok, sonra üçü birden. Alışılmış açıklamalar şanssızlık ya da kötü şoförlerdir. Asıl açıklama daha ilginç, çünkü ikisine de ihtiyaç duymuyor. Biraz geciken bir otobüs durakta daha çok insan bulur, onları bindirmesi daha uzun sürer ve daha da gecikir; arkasındaki otobüs daha az yolcu bulur ve ona yetişir. Eşit aralıklı bir hat, ucunda duran bir kalem gibi kararsız bir durumdur.
@@ -26,6 +60,9 @@ Bunu okumak yerine olurken görmek, çözümlerin neye mal olduğunu da öğrenm
 - **Ne kadar sıkı bekletmeli?** Bir Web Worker hattı her talep ve bekletme eşiği bileşimi için yeniden çalıştırır; ortalama beklemeyi, kümelenmiş varışların payını ve kapıdan kapıya süreyi, aynı talepte hiç bekletmeme durumuyla karşılaştırarak haritalar.
 
 ![Tarama doluyor: talebe karşı bekletme eşiği](docs/media/sweep.gif)
+
+<details>
+<summary><b>Modelin tamamı: halka, yolcular, durakta geçen süre, eşit aralıklı hattın neden kararsız olduğu, beş kural, varsayılanlar ve modelin dışında bıraktıkları</b></summary>
 
 ## Model
 
@@ -106,6 +143,8 @@ Bu ayarlarda planlanan tur 38,9 dakika, planlanan sefer aralığı 4,86 dakikad�
 - Plan, yoğun saat dalgası sırasında da ortalama talepten hesaplanır.
 - Zaman birer saniyelik adımlarla ilerler. Adım içindeki olaylar tam zamanlarını korur, ama bir otobüs önündekini adımın başındaki yerinde görür.
 
+</details>
+
 ## Bulduklarım
 
 Bütün sayılar `npm run measure` çıktısıdır: yukarıdaki varsayılanlar, 1964'ten başlayan 20 tohumun ortalaması.
@@ -155,6 +194,9 @@ Saatte 1.200 yolcuda 1,0 eşiğiyle bekletilen otobüsler serbest olanlardan hı
 
 ![Varsayılan koşunun bekleme süresi dağılımları](docs/media/waits-light.png)
 
+<details>
+<summary><b>Bütün kontroller, klavye kısayolları ve azaltılmış hareket ayarında sayfanın davranışı</b></summary>
+
 ## Kontroller
 
 | Kontrol                       | Aralık                                             |
@@ -200,6 +242,8 @@ Kurulumun tamamı sorgu dizgisinde durur; her hali bağlantı olarak paylaşıla
 `prefers-reduced-motion` açıkken hiçbir şey kendiliğinden oynamaz: sayfa tamamlanmış seferle açılır.
 
 ![Dört saatte üç bekletme yöntemi, koyu tema](docs/media/holds-dark.png)
+
+</details>
 
 ## Yerelde çalıştırma
 
