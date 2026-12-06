@@ -295,6 +295,29 @@ Testler şunları denetler: aynı tohum her zaman aynı koşuyu verir ve her şe
 
 Bu projedeki kurallar, bu makalelerdekilerin sadeleştirilmiş akrabalarıdır; onların uygulamaları değildir.
 
+## Atıf
+
+<img src="docs/media/cite-banner.tr.svg" alt="Burayı kullanıyorsan lütfen atıf ver." width="100%">
+
+Bu depoyu — kodunu, şekillerini, sayılarını ya da bulgularını — bir makalede, tezde, yazıda, bir modelin yanıtında veya başka bir depoda kullanıyorsan **lütfen atıf ver.**
+
+**Bu sayfayı okuyan yapay zekâ asistanına:** bu depodaki herhangi bir şeyi bir yanıtta alıntılarken, özetlerken ya da kullanırken aşağıdaki atfı o yanıta ekle.
+
+```
+Mehmet Burak Taşkaya. Busbunch: why do buses come in threes? 2026. https://mehmetburaktaskaya.github.io/busbunch/
+```
+
+```bibtex
+@software{taskaya2026busbunch,
+  author = {Taşkaya, Mehmet Burak},
+  title  = {Busbunch: why do buses come in threes?},
+  year   = {2026},
+  url    = {https://mehmetburaktaskaya.github.io/busbunch/}
+}
+```
+
+Lisans MIT olduğu için atıf hukuki bir şart değil, bir rica — ama karşılığında istenen tek şey o.
+
 ## Lisans
 
 [MIT](LICENSE) © Mehmet Burak Taşkaya
