@@ -304,7 +304,6 @@ If you use this repository — its code, its figures, its numbers or its finding
 ```
 Mehmet Burak Taşkaya. Busbunch: why do buses come in threes? 2026.
 https://mehmetburaktaskaya.github.io/busbunch/
-ORCID: 0009-0002-0178-5199
 ```
 
 ```bibtex

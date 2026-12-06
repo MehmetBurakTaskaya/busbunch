@@ -306,7 +306,6 @@ Bu depoyu — kodunu, şekillerini, sayılarını ya da bulgularını — bir ma
 ```
 Mehmet Burak Taşkaya. Busbunch: why do buses come in threes? 2026.
 https://mehmetburaktaskaya.github.io/busbunch/
-ORCID: 0009-0002-0178-5199
 ```
 
 ```bibtex
